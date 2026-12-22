@@ -4,7 +4,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('oru.'+k))??d}c
 const opt=Object.assign({look:'dusk',speed:'normal',tap:false,name:'',level:'sharp',rivals:2},store.get('opt',{}));
 const saveOpt=()=>{store.set('opt',opt);document.documentElement.dataset.look=opt.look};saveOpt();
 const PACE={slow:1.7,normal:1,fast:.4};
-const VERSION='0.1.0';
+const VERSION='1.0.0';
 
 /* ---------- pictures ---------- */
 const SUIT=['<circle cx="12" cy="12" r="5.5"/><path d="M12 1l2 4h-4zM12 23l2-4h-4zM1 12l4-2v4zM23 12l-4-2v4zM4 4l4.300 1.500-2.800 2.800zM20 4l-1.500 4.300-2.800-2.800zM4 20l1.500-4.300 2.800 2.800zM20 20l-4.300-1.500 2.800-2.800z"/>',
@@ -20,38 +20,11 @@ const cardIn=c=>isSpec(c)?`<span>${c===COMET?'Comet':'Hollow'}</span>${c===COMET
 const cardCls=c=>'card '+(isSpec(c)?'sp':'s'+suitOf(c));
 const TOK=['<path d="M2 20a10 11 0 0 1 20 0z"/><path d="M10 20v-6h4v6z" fill="#0007"/>','<path d="M12 2l10 18H2z"/><path d="M12 10l3.500 10h-7z" fill="#0007"/>','<path d="M4 20V8l4 3V5h8v6l4-3v12z"/><path d="M10 20v-6h4v6z" fill="#0007"/>','<path d="M12 2l8 5v8l-8 7-8-7V7z"/><circle cx="12" cy="11" r="3.500" fill="#0007"/>'];
 const tok=p=>`<svg viewBox="0 0 24 22" fill="var(--p${p})" aria-hidden="true">${TOK[p]}</svg>`;
-/* nine moons, lit from the upper left */
-const MART=[
- ['#cfc6ba','#a79c90','<circle cx="34" cy="38" r="11"/><circle cx="66" cy="30" r="7"/><circle cx="60" cy="66" r="14"/><circle cx="28" cy="68" r="6"/>'],
- ['#5cc3c9','#2b8f9e','<path d="M0 44c18-9 30 7 50 0s32-9 50 0v13c-18-9-32 7-50 0s-32 9-50 0zM0 72c18-7 32 7 50 0s32-7 50 0v8H0z"/>'],
- ['#e87a4c','#8e2f22','<path d="M50 18l9 22 21 6-17 13 6 25-19-14-21 13 6-24-17-14 23-4z"/><circle cx="50" cy="50" r="9" fill="#ffd05a"/>'],
- ['#f2d9a4','#c98f4e','<circle cx="30" cy="30" r="9"/><circle cx="58" cy="24" r="5"/><circle cx="72" cy="48" r="10"/><circle cx="42" cy="56" r="7"/><circle cx="24" cy="64" r="5"/><circle cx="58" cy="78" r="8"/>'],
- ['#c94f3d','#ffb347','<path d="M10 40l20 8 8-14 16 12 14-18 22 10-20 8-10 16-18-4-6 22-8-20z"/>'],
- ['#dff1f7','#9cc9dd','<path d="M0 0h100v30c-14 10-22-4-34 4s-22 10-34 0-20 6-32 0z" fill="#fff"/><path d="M20 62l22 6 14-10 24 12M42 68l4 24" fill="none" stroke="#9cc9dd" stroke-width="3"/>'],
- ['#8fe0c0','#3da98b','<path d="M50 6l20 30-20 14-22-14zM28 36l22 14-6 40-30-26zM70 36l24 14-30 40-14-40z" fill-opacity=".55"/>'],
- ['#8d86b8','#5f578f','<ellipse cx="50" cy="34" rx="60" ry="7"/><ellipse cx="50" cy="54" rx="60" ry="5"/><ellipse cx="50" cy="72" rx="60" ry="8"/>'],
- ['#f4a6c8','#7f7fe0','<path d="M-5 30C30 10 60 60 105 30v14C60 74 30 24-5 44z"/><path d="M-5 62C30 42 60 92 105 62v10C60 102 30 52-5 72z" fill="#ffe08a"/>']];
-let uid=0;
-function moonArt(i){const [a,b,d]=MART[i],k='m'+uid++;return`<defs><clipPath id="${k}"><circle cx="50" cy="50" r="42"/></clipPath></defs><g clip-path="url(#${k})"><rect width="100" height="100" fill="${a}"/><g fill="${b}">${d}</g><path d="M100 0v100H0C60 96 92 60 88 0z" fill="#031b2255"/></g><path d="M13 42A38 38 0 0 1 44 12" stroke="#fff9" stroke-width="3" fill="none" stroke-linecap="round"/>`}
-function drawArt(){
-  const at=(i,x,y,r)=>`<svg x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" viewBox="0 0 100 100">${moonArt(i)}</svg>`;
-  let st='';for(let i=0;i<46;i++)st+=`<circle cx="${(i*97)%400}" cy="${(i*61)%330}" r="${.8+i%3*.5}" fill="#fff3da" opacity="${.35+i%4*.15}"/>`;
-  $('art').innerHTML=`<defs><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffcf73"/><stop offset="1" stop-color="#e2603f"/></linearGradient><clipPath id="pc"><circle cx="205" cy="265" r="118"/></clipPath></defs>${st}
-  <path d="M30 330A190 52 -16 0 1 378 214" fill="none" stroke="#fff3da" stroke-width="16" opacity=".55"/>
-  <circle cx="205" cy="265" r="118" fill="url(#pl)"/><g clip-path="url(#pc)"><path d="M80 210c60 26 160-10 260-30v22c-90 14-190 60-260 34zM80 270c80 30 170-16 260-34v34c-90 16-190 60-260 30zM80 340c90 16 160-20 260-40v18c-90 20-180 60-260 44z" fill="#fff3da" opacity=".3"/><path d="M330 130v270H120c120-10 180-120 170-270z" fill="#5a1e1a" opacity=".35"/></g>
-  <path d="M30 330C40 392 330 300 378 214" fill="none" stroke="#fff3da" stroke-width="16"/><path d="M34 340C60 384 320 300 374 226" fill="none" stroke="#2f8580" stroke-width="3" opacity=".6"/>
-  ${at(5,72,118,34)}${at(8,330,96,46)}${at(2,350,360,26)}${at(6,52,226,18)}${at(1,212,80,17)}
-  <path d="M0 470C80 390 170 420 240 445s110-10 160-30v400H0z" fill="#14636a"/><path d="M0 530c90-50 190-20 260-30s100-30 140-50v360H0z" fill="#0a444d"/>
-  <g transform="translate(82 372)"><path d="M0 60a46 46 0 0 1 92 0z" fill="#ff7350"/><path d="M60 18a46 46 0 0 1 32 42H70c2-16-2-30-10-42z" fill="#b83c26"/><path d="M36 60V38a10 10 0 0 1 20 0v22z" fill="#ffe9a8"/><path d="M46 14V-14" stroke="#fff3da" stroke-width="3"/><path d="M46-14l22 7-22 8z" fill="#ffd05a"/></g>
-  <g transform="translate(232 420)"><path d="M0 44a30 30 0 0 1 60 0z" fill="#ffd05a"/><path d="M40 16a30 30 0 0 1 20 28H46c1-11-1-20-6-28z" fill="#c07d1c"/><circle cx="24" cy="32" r="6" fill="#0a444d"/></g>
-  <g transform="translate(322 384)"><path d="M14 0c14 14 16 40 12 62H2C-2 40 0 14 14 0z" fill="#fff3da"/><path d="M14 0c14 14 16 40 12 62h-8c4-24 3-44-4-62z" fill="#a9cfca"/><circle cx="13" cy="28" r="5" fill="#14636a"/><path d="M2 46l-10 24h12zM26 46l10 24H24z" fill="#ff7350"/></g>`;
-}
-drawArt();
 /* the board: a winding path so that neighbours really are neighbours */
 const CELL=[0,1,2,5,4,3,6,7,8];
 {const o=Array(9);CELL.forEach((c,i)=>o[c]=i);
 $('board').innerHTML=`<svg id="orbit" viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-width="2.500"><path vector-effect="non-scaling-stroke" stroke-dasharray="2 7" stroke-linecap="round" d="M50 50H250C310 50 310 150 250 150H50C-10 150-10 250 50 250H250"/></svg>`+
- o.map(i=>`<button class="moon" data-m="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${moonArt(i)}</svg><span class="tok"></span><span class="tag"></span></button>`).join('')}
+ o.map(i=>`<button class="moon" data-m="${i}"><img src="${$('art').dataset['m'+(i+1)]}" alt="" draggable="false"><span class="tok"></span><span class="tag"></span></button>`).join('')}
 
 /* ---------- game session ---------- */
 let G=null,timer=0,selM=-1,selC=null,shown='',lastLog=0,prevB=null;

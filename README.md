@@ -27,6 +27,7 @@ node test/engine.test.js
 - `src/engine.js`: rules and computer opponents
 - `src/ui.js`: screens and online play
 - `src/shell.html`: page and styles
+- `src/img/`: pictures, made with Nano Banana
 
 ## Credits
 

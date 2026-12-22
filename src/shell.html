@@ -4,9 +4,11 @@
 <meta name="claude:search" content="A phone card game about settling nine moons around a ringed planet. Players bid on how many tricks they will win, play cards, and place settlers on the matching moon over nine expeditions. Play against computer captains or friends with a room code. Trick-taking, bidding and area control, drawn in teal, gold and coral.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Moons of Oru">
+<meta name="theme-color" content="#0c4650"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Righteous&display=swap">
 <style>
 :root{color-scheme:dark;--sky1:#0c4650;--sky2:#2f8580;--sky3:#f0bd68;--panel:#07323a;--panel2:#0e4650;--ink:#fff3da;--dim:#a9cfca;--hot:#ff7350;--hotink:#2b0c04;--gold:#ffd05a;--line:#ffffff2b;--p0:#ff7350;--p1:#ffd05a;--p2:#7fd0ff;--p3:#d7a6ff}
+:root{--space:url({{board}})}
 :root[data-look=noon]{color-scheme:light;--sky1:#9fdcd8;--sky2:#d5efdc;--sky3:#ffd994;--panel:#fff8e8;--panel2:#f1e6cb;--ink:#0b3037;--dim:#3d666b;--hot:#e2512c;--hotink:#fff;--gold:#9a6200;--line:#0b303730;--p0:#e2512c;--p1:#c98a00;--p2:#1f7fc4;--p3:#9150c9}
 :root[data-look=night]{--sky1:#05090f;--sky2:#0d2430;--sky3:#1f5058;--panel:#0a1218;--panel2:#15242c;--ink:#eaf4f2;--dim:#8fb0b0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -23,18 +25,22 @@ button.go{background:var(--hot);color:var(--hotink)}button:disabled{opacity:.42}
 #app{height:100%;max-width:560px;margin:auto;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}.view.on{display:flex}
 #menu{padding:0 20px max(18px,env(safe-area-inset-bottom));justify-content:flex-end;overflow:auto}
-#art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#art{position:absolute;inset:0;width:100%;height:100%;z-index:-1;object-fit:cover;object-position:50% 0}
+#menu{background:#08222a;isolation:isolate}@media(max-height:740px){#art{top:-9%}}
 #menu h1{font-size:clamp(44px,14vw,64px);text-align:center;text-shadow:0 3px 0 #0005;color:#fff3da}
 #menu .sub{text-align:center;margin:6px 0 16px;color:#fff3da;font-weight:800;text-shadow:0 1px 3px #0009}
 #menu .stack{display:grid;gap:10px}#menu .stack button{min-height:52px;font-size:18px;box-shadow:0 3px 0 #0004}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 <div id="app">
-<section class="view on" id="menu"><svg id="art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<section class="view on" id="menu"><img id="art" alt="" src="{{menu}}" data-m1="{{moon1}}" data-m2="{{moon2}}" data-m3="{{moon3}}" data-m4="{{moon4}}" data-m5="{{moon5}}" data-m6="{{moon6}}" data-m7="{{moon7}}" data-m8="{{moon8}}" data-m9="{{moon9}}">
 <h1>Moons of Oru</h1><p class="sub">Call your tricks. Settle nine moons.</p>
 <div class="stack"><button class="go" id="bResume" hidden>Resume game</button><button class="go" id="bSolo">Play the computer</button><button id="bOnline">Play with friends</button>
 <div class="two"><button id="bHow">How to play</button><button id="bSet">Settings</button></div></div></section>
 <style>
+#game{background:var(--space) 50% 0/cover}
+:root[data-look=night] #game{background:linear-gradient(#05090fb8,#05090fb8),var(--space) 50% 0/cover}
+:root[data-look=noon] #game{background:none}
 #game{padding:max(6px,env(safe-area-inset-top)) 0 0}
 #top{display:flex;align-items:center;gap:5px;padding:0 8px;height:46px;flex:none}
 #top b{font:400 17px/1 Righteous,sans-serif}#top .sp{flex:1}
@@ -46,8 +52,8 @@ button.go{background:var(--hot);color:var(--hotink)}button:disabled{opacity:.42}
 #board{flex:1;min-height:0;position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:2px 6px}
 #orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .moon{position:relative;background:none;padding:0;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:20px}
-.moon>svg{position:absolute;height:min(100%,118px);max-width:100%;aspect-ratio:1;transition:transform .2s}
-.moon.can>svg{filter:drop-shadow(0 0 7px var(--gold))}.moon.off{opacity:.5}.moon.sel>svg{transform:scale(1.12)}
+.moon>img{position:absolute;height:min(100%,118px);max-width:100%;aspect-ratio:1;transition:transform .2s}
+.moon.can>img{filter:drop-shadow(0 0 7px var(--gold))}.moon.off{opacity:.5}.moon.sel>img{transform:scale(1.12)}
 .moon .tag{position:absolute;bottom:1px;background:var(--panel);border-radius:10px;padding:1px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.moon .tag b{font-weight:900;color:var(--gold)}
 .moon .tok{position:relative;display:grid;grid-template-columns:auto auto;gap:2px;margin-bottom:12px}.moon .tok span{display:flex;align-items:center;background:#06262ce0;color:#fff;border-radius:9px;padding:1px 5px 1px 3px;font-size:14px;font-weight:900;line-height:1.3}.tok svg{width:18px;height:18px}
 .tok .new{animation:pop .5s}@keyframes pop{0%{transform:scale(2)}}
