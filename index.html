@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Moons of Oru</title>
+<meta name="claude:search" content="A phone card game about settling nine moons around a ringed planet. Players bid on how many tricks they will win, play cards, and place settlers on the matching moon over nine expeditions. Play against computer captains or friends with a room code. Trick-taking, bidding and area control, drawn in teal, gold and coral.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Moons of Oru">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Righteous&display=swap">
+<style>
+:root{color-scheme:dark;--sky1:#0c4650;--sky2:#2f8580;--sky3:#f0bd68;--panel:#07323a;--panel2:#0e4650;--ink:#fff3da;--dim:#a9cfca;--hot:#ff7350;--hotink:#2b0c04;--gold:#ffd05a;--line:#ffffff2b;--p0:#ff7350;--p1:#ffd05a;--p2:#7fd0ff;--p3:#d7a6ff}
+:root[data-look=noon]{color-scheme:light;--sky1:#9fdcd8;--sky2:#d5efdc;--sky3:#ffd994;--panel:#fff8e8;--panel2:#f1e6cb;--ink:#0b3037;--dim:#3d666b;--hot:#e2512c;--hotink:#fff;--gold:#9a6200;--line:#0b303730;--p0:#e2512c;--p1:#c98a00;--p2:#1f7fc4;--p3:#9150c9}
+:root[data-look=night]{--sky1:#05090f;--sky2:#0d2430;--sky3:#1f5058;--panel:#0a1218;--panel2:#15242c;--ink:#eaf4f2;--dim:#8fb0b0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(var(--sky1),var(--sky2) 62%,var(--sky3));color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+h1,h2,h3{font-family:Righteous,Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 14px;background:var(--panel2);font-weight:800}
+button.go{background:var(--hot);color:var(--hotink)}button:disabled{opacity:.42}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;max-width:560px;margin:auto;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column}.view.on{display:flex}
+#menu{padding:0 20px max(18px,env(safe-area-inset-bottom));justify-content:flex-end;overflow:auto}
+#art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#menu h1{font-size:clamp(44px,14vw,64px);text-align:center;text-shadow:0 3px 0 #0005;color:#fff3da}
+#menu .sub{text-align:center;margin:6px 0 16px;color:#fff3da;font-weight:800;text-shadow:0 1px 3px #0009}
+#menu .stack{display:grid;gap:10px}#menu .stack button{min-height:52px;font-size:18px;box-shadow:0 3px 0 #0004}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<div id="app">
+<section class="view on" id="menu"><svg id="art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<h1>Moons of Oru</h1><p class="sub">Call your tricks. Settle nine moons.</p>
+<div class="stack"><button class="go" id="bResume" hidden>Resume game</button><button class="go" id="bSolo">Play the computer</button><button id="bOnline">Play with friends</button>
+<div class="two"><button id="bHow">How to play</button><button id="bSet">Settings</button></div></div></section>
+<style>
+#game{padding:max(6px,env(safe-area-inset-top)) 0 0}
+#top{display:flex;align-items:center;gap:5px;padding:0 8px;height:46px;flex:none}
+#top b{font:400 17px/1 Righteous,sans-serif}#top .sp{flex:1}
+#top>*{flex:none;white-space:nowrap}#top .sp{flex:1}#top button{min-width:44px;padding:0 9px;font-size:15px;background:var(--panel)}
+#trump{display:flex;align-items:center;gap:5px;background:var(--panel);border-radius:14px;height:44px;padding:0 9px;font-weight:800;font-size:14px}#trump svg{width:20px;height:20px}
+#seats{display:flex;gap:6px;padding:4px 10px;flex:none}
+.seat{flex:1;background:var(--panel);border-radius:12px;padding:5px 6px;font-size:13px;line-height:1.3;border:2px solid transparent;min-height:48px;text-align:left}
+.seat.turn{border-color:var(--gold)}.seat b{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}.seat b span{overflow:hidden;text-overflow:ellipsis;flex:1}.seat i{display:flex;justify-content:space-between}.seat em{font-style:normal;font-weight:900;color:var(--gold)}.seat svg{width:16px;height:16px;flex:none}.seat i{font-style:normal;color:var(--dim);white-space:nowrap}
+#board{flex:1;min-height:0;position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:2px 6px}
+#orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.moon{position:relative;background:none;padding:0;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:20px}
+.moon>svg{position:absolute;height:min(100%,118px);max-width:100%;aspect-ratio:1;transition:transform .2s}
+.moon.can>svg{filter:drop-shadow(0 0 7px var(--gold))}.moon.off{opacity:.5}.moon.sel>svg{transform:scale(1.12)}
+.moon .tag{position:absolute;bottom:1px;background:var(--panel);border-radius:10px;padding:1px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.moon .tag b{font-weight:900;color:var(--gold)}
+.moon .tok{position:relative;display:grid;grid-template-columns:auto auto;gap:2px;margin-bottom:12px}.moon .tok span{display:flex;align-items:center;background:#06262ce0;color:#fff;border-radius:9px;padding:1px 5px 1px 3px;font-size:14px;font-weight:900;line-height:1.3}.tok svg{width:18px;height:18px}
+.tok .new{animation:pop .5s}@keyframes pop{0%{transform:scale(2)}}
+.flag{position:absolute;top:0;right:2px;border-radius:10px;padding:2px 7px;font-size:13px;font-weight:900;color:#1d0d06;line-height:1.35;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-look=noon] .flag{color:#fff}
+#table{flex:none;height:138px;margin:0 8px;background:var(--panel);border-radius:18px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#game.wide #hand{display:none}#game.wide #table{height:calc(256px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+#act:has(.tc){justify-content:center}
+#say{font-size:15px;line-height:1.25;font-weight:800;flex:none}#say small{font-size:13px;color:var(--dim);font-weight:600;display:block}
+#act{flex:1;min-height:0;display:flex;gap:8px;flex-wrap:wrap;align-content:flex-start;overflow:auto}
+#act button{flex:1 1 auto;line-height:1.15;font-size:15px;min-height:46px}#act small{display:block;font-size:13px;font-weight:600}
+.tc{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;flex:1;max-width:80px}.tc .card{width:48px;height:68px;position:static}.tc.win .card{outline:3px solid var(--gold)}.tc:last-child .card.in{animation:drop .25s}@keyframes drop{0%{transform:translateY(60px);opacity:0}}
+.tc span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hand{flex:none;height:calc(118px + env(safe-area-inset-bottom));position:relative;margin:0 10px}
+.card{width:66px;height:94px;border-radius:10px;background:#fff8e6;color:#222;box-shadow:0 1px 4px #0007;padding:4px;display:grid;grid-template-rows:auto 1fr;justify-items:start;min-height:0;font:400 20px/1 Righteous,sans-serif;text-align:left}
+.card svg{width:62%;height:auto;max-height:100%;place-self:center}.card.s0{color:#b56a00}.card.s1{color:#0f69a5}.card.s2{color:#24772f}.card.s3{color:#a52a72}.card.sp{background:#143b44;color:#ffe9b8;font-size:13px}
+#hand .card{position:absolute;top:18px;transition:transform .15s,left .2s}#hand .card.up{transform:translateY(-14px);outline:3px solid var(--hot)}#hand .card.no{filter:brightness(.6)}
+.tc .card{font-size:16px;padding:3px}.tc .card.sp{font-size:13px}
+</style>
+<section class="view" id="game">
+<div id="top"><button id="gMenu" aria-label="Back to menu">‹</button><b id="round"></b><span class="sp"></span><span id="trump"></span><button id="gScore">Scores</button><button id="gHow" aria-label="How to play">?</button></div>
+<div id="seats"></div>
+<div id="board"></div>
+<div id="table"><div id="say" role="status"></div><div id="act"></div></div>
+<div id="hand"></div></section>
+<style>
+#sheet{position:absolute;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}#sheet.on{display:flex}
+#box{background:var(--panel);width:100%;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px max(18px,env(safe-area-inset-bottom));user-select:text;-webkit-user-select:text}
+#box h2{font-size:28px;margin-bottom:10px}#box h3{font-size:19px;margin:18px 0 4px;color:var(--gold)}#box p{margin:6px 0}#box ul{margin:6px 0;padding-left:20px}
+#box .row{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}#box .row button{flex:1}#box button[aria-pressed=true]{background:var(--gold);color:var(--panel)}
+#box input[type=text]{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);padding:0 12px;font-size:18px}
+#box label{display:block;font-size:14px;color:var(--dim);margin-top:12px}
+#box table{width:100%;border-collapse:collapse;font-size:15px}#box td,#box th{padding:6px 4px;border-top:1px solid var(--line);text-align:right}#box td:first-child,#box th:first-child{text-align:left}#box td svg,#box th svg,#box li svg{width:18px;height:18px;vertical-align:-3px}#box tr.tot td{font-weight:900;font-size:18px}
+#box .cards{display:flex;gap:4px;flex-wrap:wrap}#box .cards .card{width:36px;height:52px;font-size:14px;padding:2px;border-radius:7px}#box .cards .card.sp{font-size:0}
+#code{font:400 54px/1.1 Righteous,sans-serif;letter-spacing:.12em;text-align:center;color:var(--gold);margin:8px 0}
+#box .dim{color:var(--dim);font-size:14px}
+#toast{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--panel);border-radius:14px;padding:8px 14px;font-size:14px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4;width:max-content;max-width:90%;text-align:center}#toast.on{opacity:1}
+</style>
+<div id="sheet"><div id="box" role="dialog" aria-modal="true"></div></div><div id="toast"></div>
+</div>
+<script id="engine">
+/* ---------- Rules engine: pure state in, state out. No DOM. ---------- */
+const MOONS=['Ash','Brine','Cinder','Dapple','Ember','Frost','Glint','Hush','Iris'];
+const VALUE=[1,1,2,2,3,3,3,4,4];
+const GROUPS=[
+  {name:'Inner Pair',moons:[0,1],lead:4,sole:6},
+  {name:'The Belt',moons:[2,3,4,5,6],lead:4,sole:6},
+  {name:'The Trine',moons:[4,5,6],lead:6,sole:9},
+  {name:'Far Pair',moons:[7,8],lead:4,sole:6}];
+const COMET=100,HOLLOW=101;                       // always wins / always loses
+const isSpec=c=>c>=100, suitOf=c=>isSpec(c)?-1:Math.floor(c/20), rankOf=c=>c%20;
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const lowRank=n=>n===4?6:n===3?7:8;
+function fullDeck(n){const d=[COMET,HOLLOW];for(let s=0;s<4;s++)for(let r=lowRank(n);r<=14;r++)d.push(s*20+r);return d}
+const from=(s,start)=>Array.from({length:s.n},(_,i)=>(start+i)%s.n);
+const active=s=>from(s,s.holder).filter(p=>s.bids[p]&&s.bids[p]!=='pass');
+const nm=(s,p)=>s.players[p].name;
+function say(s,p,t){s.log.push({p,t,r:s.round});if(s.log.length>60)s.log.shift()}
+
+function newGame(players){
+  const n=players.length;
+  const s={n,players,round:0,holder:rnd(n),board:MOONS.map(()=>Array(n).fill(0)),reserve:Array(n).fill(9),lost:Array(n).fill(0),
+    anom:players.map(()=>['-1','+1','x2','+3']),boats:players.map(()=>[]),supply:shuffle([1,1,1,2,2,2,3,3,3]),used:[],log:[],seq:0};
+  startRound(s);return s;
+}
+function startRound(s){
+  if(s.round)s.holder=(s.holder+1)%s.n;
+  s.round++;
+  let d,t;
+  do{ d=shuffle(fullDeck(s.n));s.hands=s.players.map(()=>d.splice(0,s.round).sort(cardOrder));
+      do t=d.pop(); while(t!==undefined&&isSpec(t)); }while(t===undefined);
+  s.trump=t;s.bids=Array(s.n).fill(null);s.tricks=Array(s.n).fill(0);s.trick=[];s.results=Array(s.n).fill(null);s.acks=[];
+  s.played=[];s.turn=s.holder;s.phase=s.round>=8?'study':'bid';
+}
+const cardOrder=(a,b)=>(isSpec(a)-isSpec(b))||a-b;
+const ledSuit=trick=>{for(const x of trick)if(!isSpec(x.c))return suitOf(x.c);return -1};
+function legal(hand,trick){const l=ledSuit(trick);if(l<0||!hand.some(c=>suitOf(c)===l))return hand.slice();return hand.filter(c=>isSpec(c)||suitOf(c)===l)}
+function power(c,led,tr){if(c===COMET)return 1000;if(c===HOLLOW)return -1;const u=suitOf(c);return u===tr?100+rankOf(c):u===led?rankOf(c):0}
+function bestIn(trick,tr){const l=ledSuit(trick);let b=0;for(let i=1;i<trick.length;i++)if(power(trick[i].c,l,tr)>power(trick[b].c,l,tr))b=i;return b}
+
+/* every set of anomalies that turns t tricks into exactly b */
+function anomSets(have,t,b){
+  const out={};
+  (function go(v,used){ if(used.length&&v===b){const k=used.slice().sort().join(' ');if(!out[k])out[k]=used.slice()}
+    for(const a of have)if(!used.includes(a))go(a==='x2'?v*2:v+Number(a),[...used,a]);})(t,[]);
+  const all=Object.values(out);                    // drop wasteful sets that contain a smaller one
+  return all.filter(x=>!all.some(y=>y.length<x.length&&y.every(a=>x.includes(a)))).sort((x,y)=>x.length-y.length);
+}
+/* where can p take a settler from, for a landing on moon m (-1 = reserve) */
+function sources(s,p,m){const o=[];if(s.reserve[p]>0)o.push(-1);s.board.forEach((b,i)=>{if(i!==m&&b[p]>0)o.push(i)});return o}
+const raidable=(s,p,m)=>s.board[m].some((v,q)=>q!==p&&v>0);
+function shuttleMoves(s,p){const o=[];for(const b of [...new Set(s.boats[p])].sort())s.board.forEach((x,i)=>{if(x[p]>0)for(const d of[-1,1]){const to=i+d*b;if(to>=0&&to<9)o.push({b,from:i,to})}});return o}
+
+function pending(s){
+  if(s.phase==='study'||s.phase==='recap')return{type:s.phase,seats:s.players.map((_,i)=>i).filter(i=>!s.acks.includes(i))};
+  if(s.phase==='trick')return{type:'auto',seats:[]};
+  if(s.phase==='over')return{type:'over',seats:[]};
+  return{type:s.phase,seats:[s.turn]};
+}
+function bad(m){throw new Error(m)}
+function apply(s,p,a){
+  const w=pending(s);
+  if(w.type==='auto'){if(p!==-1||a.t!=='next')bad('wait');finishTrick(s);s.seq++;return s}
+  if(!w.seats.includes(p))bad('not your turn');
+  switch(s.phase){
+    case'study':case'recap':
+      if(a.t!=='ok')bad('ok expected');s.acks.push(p);
+      if(s.acks.length===s.n){s.acks=[];if(s.phase==='study')s.phase='bid';else startRound(s)}break;
+    case'bid':
+      if(a.t==='pass'){s.bids[p]='pass';say(s,p,'sits this one out')}
+      else if(a.t==='bid'){
+        if(!Number.isInteger(a.m)||a.m<0||a.m>8)bad('moon');
+        if(s.bids.some(b=>b&&b!=='pass'&&b.m===a.m))bad('taken');
+        if(a.f!=='charter'&&a.f!=='raid')bad('face');
+        if(a.f==='raid'&&!raidable(s,p,a.m))bad('nobody to raid');
+        s.bids[p]={m:a.m,f:a.f};say(s,p,`bids ${a.m+1} on ${MOONS[a.m]} (${a.f})`)}
+      else bad('bid');
+      {const nx=from(s,s.holder).find(q=>s.bids[q]===null);
+       if(nx!==undefined)s.turn=nx;else afterBids(s)}break;
+    case'play':{
+      if(a.t!=='play'||!legal(s.hands[p],s.trick).includes(a.c))bad('card');
+      s.hands[p].splice(s.hands[p].indexOf(a.c),1);s.trick.push({p,c:a.c});s.played.push(a.c);
+      const act=active(s);
+      if(s.trick.length===act.length){s.phase='trick';s.win=s.trick[bestIn(s.trick,suitOf(s.trump))].p}
+      else{let q=p;do q=(q+1)%s.n;while(!act.includes(q));s.turn=q}break}
+    case'settle':
+      if(a.t!=='place'||!sources(s,p,s.target).includes(a.from))bad('source');
+      land(s,p,a.from);settleStep(s);break;
+    case'anom':
+      if(a.t!=='use'||!Number.isInteger(a.i)||a.i<-1||a.i>=s.opts.length)bad('anomaly');
+      if(a.i<0)failBid(s,p);
+      else{const set=s.opts[a.i];s.anom[p]=s.anom[p].filter(x=>!set.includes(x));s.results[p].used=set;
+        say(s,p,`uses ${set.join(' ').replace('x2','×2')} to reach ${s.bids[p].m+1}`);winBid(s,p)}break;
+    case'raid':
+      if(a.t!=='evict'||a.q===p||!(s.board[s.target][a.q]>0))bad('target');
+      evict(s,p,a.q);nextCount(s);break;
+    case'shuttle':
+      if(a.t==='fly'){
+        const mv=shuttleMoves(s,p).find(x=>x.b===a.b&&x.from===a.from&&x.to===a.to);if(!mv)bad('move');
+        s.board[mv.from][p]--;s.board[mv.to][p]++;s.boats[p].splice(s.boats[p].indexOf(mv.b),1);s.used.push(mv.b);
+        say(s,p,`flies from ${MOONS[mv.from]} to ${MOONS[mv.to]}`)
+      }else if(a.t!=='stay')bad('shuttle');
+      s.ci++;shuttleStep(s);break;
+    default:bad('over');
+  }
+  s.seq++;return s;
+}
+function afterBids(s){
+  const act=active(s);
+  if(act.length>1){s.phase='play';s.turn=act[0];s.trick=[];return}
+  if(act.length===1){s.tricks[act[0]]=s.round;say(s,act[0],`is alone and wins all ${s.round}`)}
+  beginCount(s);
+}
+function finishTrick(s){
+  const w=s.win,c=s.trick.find(x=>x.p===w).c;s.tricks[w]++;s.turn=w;
+  if(!isSpec(c)&&rankOf(c)===9){                   // a winning 9 settles at once
+    s.target=s.tricks[w]-1;s.left=1;s.after='trick';say(s,w,`wins with a 9 and settles ${MOONS[s.target]}`);settleStep(s);
+  }else nextTrick(s);
+}
+function nextTrick(s){s.trick=[];if(s.hands[s.win].length){s.phase='play';s.turn=s.win}else beginCount(s)}
+function land(s,p,f){if(f<0)s.reserve[p]--;else s.board[f][p]--;s.board[s.target][p]++;s.left--}
+function settleStep(s){
+  const p=s.turn;
+  while(s.left>0){const o=sources(s,p,s.target);if(!o.length){s.left=0;break}if(o.length===1){land(s,p,o[0]);continue}s.phase='settle';return}
+  if(s.after==='trick')return nextTrick(s);
+  if(s.after==='raid'){
+    const v=s.players.map((_,q)=>q).filter(q=>q!==p&&s.board[s.target][q]>0);
+    if(v.length===1)evict(s,p,v[0]);else if(v.length>1){s.phase='raid';return}
+  }
+  nextCount(s);
+}
+function evict(s,p,q){s.board[s.target][q]--;s.reserve[q]++;say(s,p,`evicts ${nm(s,q)} from ${MOONS[s.target]}`)}
+function beginCount(s){s.trick=[];s.order=active(s);s.ci=-1;nextCount(s)}
+function nextCount(s){
+  s.ci++;
+  if(s.ci>=s.order.length){s.ci=0;return shuttleStep(s)}
+  const p=s.turn=s.order[s.ci],b=s.bids[p],t=s.tricks[p];
+  s.results[p]={m:b.m,f:b.f,t,used:[],ok:false,note:''};
+  if(t===b.m+1)return winBid(s,p);
+  s.opts=anomSets(s.anom[p],t,b.m+1);
+  if(s.opts.length){s.phase='anom';return}
+  failBid(s,p);
+}
+function winBid(s,p){
+  const b=s.bids[p],r=s.results[p];r.ok=true;s.target=b.m;s.left=2;s.after=b.f==='raid'?'raid':'count';
+  say(s,p,`makes the bid on ${MOONS[b.m]}`);
+  if(b.f==='charter'){
+    if(!s.supply.length&&s.used.length){s.supply=shuffle(s.used);s.used=[]}
+    if(s.supply.length){const x=s.supply.pop();s.boats[p].push(x);r.note='Shuttle '+x}
+  }
+  settleStep(s);
+}
+function failBid(s,p){
+  const t=s.tricks[p],r=s.results[p];
+  if(t===0){                                      // lost for good: reserve first, else the least valuable moon
+    if(s.reserve[p]>0){s.reserve[p]--;s.lost[p]++}
+    else{const i=s.board.findIndex(b=>b[p]>0);if(i>=0){s.board[i][p]--;s.lost[p]++}}
+    r.note='Lost a settler';say(s,p,'wins nothing and loses a settler');return nextCount(s)}
+  if(s.bids.some((b,q)=>q!==p&&b&&b!=='pass'&&b.m===t-1)){r.note=MOONS[t-1]+' was claimed';say(s,p,`misses, and ${MOONS[t-1]} is claimed`);return nextCount(s)}
+  r.note='1 settler to '+MOONS[t-1];say(s,p,`misses the bid and lands on ${MOONS[t-1]}`);
+  s.target=t-1;s.left=1;s.after='count';settleStep(s);
+}
+function shuttleStep(s){
+  while(s.ci<s.order.length){const p=s.order[s.ci];if(shuttleMoves(s,p).length){s.phase='shuttle';s.turn=p;return}s.ci++}
+  s.phase=s.round===9?'over':'recap';s.acks=[];
+}
+function scoreOf(board,n){
+  const out=Array.from({length:n},()=>({moons:Array(9).fill(0),groups:Array(4).fill(0),total:0,settled:0,count:0}));
+  const rate=(arr,p,lead,sole)=>{let o=0,mx=0;arr.forEach((v,q)=>{if(q!==p){o+=v;if(v>mx)mx=v}});return arr[p]<=0?0:o===0?sole:arr[p]>mx?lead:0};
+  for(let p=0;p<n;p++){const r=out[p];
+    for(let i=0;i<9;i++){const v=board[i][p];if(v){r.settled++;r.count+=v}r.moons[i]=v*VALUE[i]+rate(board[i],p,2,3)}
+    GROUPS.forEach((g,k)=>{if(g.moons.every(i=>board[i][p]>0)){const sum=Array(n).fill(0);for(const i of g.moons)for(let q=0;q<n;q++)sum[q]+=board[i][q];r.groups[k]=rate(sum,p,g.lead,g.sole)}});
+    r.total=r.moons.reduce((a,b)=>a+b,0)+r.groups.reduce((a,b)=>a+b,0)}
+  return out;
+}
+function ranking(s){const r=scoreOf(s.board,s.n);return r.map((x,p)=>({p,...x})).sort((a,b)=>b.total-a.total||b.settled-a.settled||b.count-a.count)}
+/* what seat p may see */
+function viewFor(s,p){const v=JSON.parse(JSON.stringify(s));if(s.phase!=='study')v.hands=v.hands.map((h,q)=>q===p?h:h.map(()=>-1));v.supply=v.supply.length;if(!(s.phase==='anom'&&s.turn===p))v.opts=[];return v}
+
+/* ---------- Computer opponents ---------- */
+const AI={
+  strength(c,tr){return c===COMET?200:c===HOLLOW?-1:suitOf(c)===tr?50+rankOf(c):rankOf(c)},
+  policy(hand,trick,tr,need,nAct){
+    const L=legal(hand,trick);if(L.length===1)return L[0];
+    const st=c=>AI.strength(c,tr);L.sort((a,b)=>st(a)-st(b));
+    const l=ledSuit(trick);let top=-2;for(const x of trick){const v=power(x.c,l,tr);if(v>top)top=v}
+    const wins=trick.length?L.filter(c=>power(c,l<0?suitOf(c):l,tr)>top):L;
+    if(need>0){if(!wins.length)return L[0];return trick.length===nAct-1&&need<hand.length?wins[0]:wins[wins.length-1]}
+    if(!trick.length)return L[0];
+    const lose=L.filter(c=>!wins.includes(c));return lose.length?lose[lose.length-1]:L[0];
+  },
+  worth(s,p,board,res){const sc=scoreOf(board,s.n);let o=0;sc.forEach((x,q)=>{if(q!==p&&x.total>o)o=x.total});
+    const left=(9-s.round)/9;return sc[p].total-.45*o+res*(s.round<9?.4+.9*left:0)},
+  setCost(s,set){const c={'-1':1.2,'+1':1.8,'x2':1.8,'+3':3};return set.reduce((a,x)=>a+c[x],0)*(9-s.round)/9},
+  /* value of ending the round on t tricks with this bid */
+  outcome(s,p,m,f,t){
+    let cost=0,ok=t===m+1;
+    if(!ok){let best=1e9;for(const o of anomSets(s.anom[p],t,m+1)){const c=AI.setCost(s,o);if(c<best)best=c}if(best<1e9){ok=true;cost=best}}
+    const b=s.board.map(x=>x.slice());let res=s.reserve[p],bonus=0;
+    const put=to=>{if(res>0){res--;b[to][p]++;return}const i=b.findIndex((x,i)=>i!==to&&x[p]>0);if(i>=0&&i<to){b[i][p]--;b[to][p]++}};
+    if(ok){put(m);put(m);if(f==='charter')bonus=.3+1.4*(9-s.round)/9;else{let q=-1;b[m].forEach((v,k)=>{if(k!==p&&v>0&&(q<0||v<b[m][q]))q=k});if(q>=0)b[m][q]--}}
+    else if(t>0){if(!s.bids.some((x,q)=>q!==p&&x&&x!=='pass'&&x.m===t-1))put(t-1)}
+    else res--;
+    return AI.worth(s,p,b,res)+bonus-cost;
+  },
+  /* deal the unseen cards at random */
+  deal(s,p,open){
+    if(open)return s.hands.map(h=>h.slice());
+    const gone=new Set([...s.hands[p],...s.played,s.trump]);const pool=shuffle(fullDeck(s.n).filter(c=>!gone.has(c)));
+    return s.hands.map((h,q)=>q===p?h.slice():pool.splice(0,h.length));
+  },
+  rollout(s,p,hands,seats,trick,turn,first,want,mine){
+    const tr=suitOf(s.trump),got=s.tricks.slice(),n=seats.length;trick=trick.slice();let k=seats.indexOf(turn);
+    while(true){
+      if(trick.length===n){const w=trick[bestIn(trick,tr)].p;got[w]++;trick=[];k=seats.indexOf(w);if(!hands[w].length)return got[p]}
+      const q=seats[k],h=hands[q];if(!h.length)return got[p];
+      let c;if(first!==null&&q===p){c=first;first=null}else c=AI.policy(h,trick,tr,(q===p?mine:want[q])-got[q],n);
+      h.splice(h.indexOf(c),1);trick.push({p:q,c});k=(k+1)%n;
+    }
+  },
+  wants(s){return s.players.map((_,q)=>{const b=s.bids[q];return b&&b!=='pass'?Math.min(b.m+1,s.round):Math.max(1,Math.round(s.round/s.n))})},
+  bid(s,p,sharp){
+    const K=sharp?36:9,r=s.round,want=AI.wants(s),dist=[];
+    const seats=from(s,s.holder).filter(q=>s.bids[q]!=='pass');
+    if(seats.length<2)seats.push(...from(s,s.holder).filter(q=>!seats.includes(q)).slice(0,1));
+    for(let need=0;need<=r;need++){const d=Array(r+1).fill(0);for(let k=0;k<K;k++)d[AI.rollout(s,p,AI.deal(s,p,sharp&&r>=8),seats,[],seats[0],null,want,need)]+=1/K;dist.push(d)}
+    let best={t:'pass'},bv=AI.worth(s,p,s.board,s.reserve[p])+(sharp?.2:.0);
+    for(let m=0;m<9;m++){if(s.bids.some(b=>b&&b!=='pass'&&b.m===m))continue;
+      for(const f of raidable(s,p,m)?['charter','raid']:['charter']){
+        const U=Array.from({length:r+1},(_,t)=>AI.outcome(s,p,m,f,t));
+        for(const d of dist){let v=0;for(let t=0;t<=r;t++)v+=d[t]*U[t];if(!sharp)v+=Math.random()*5-2.5;if(v>bv){bv=v;best={t:'bid',m,f}}}}}
+    return best;
+  },
+  play(s,p,sharp){
+    const L=legal(s.hands[p],s.trick),b=s.bids[p],have=s.tricks[p],rem=s.hands[p].length;
+    if(L.length===1)return{t:'play',c:L[0]};
+    const U=Array.from({length:s.round+1},(_,t)=>AI.outcome(s,p,b.m,b.f,t));
+    let goal=have;for(let t=have;t<=have+rem;t++)if(U[t]>U[goal]+1e-9)goal=t;
+    const seats=active(s),want=AI.wants(s);
+    if(!sharp)return{t:'play',c:Math.random()<.18?L[rnd(L.length)]:AI.policy(s.hands[p],s.trick,suitOf(s.trump),goal-have,seats.length)};
+    let best=L[0],bv=-1e9;const K=26,deals=Array.from({length:K},()=>AI.deal(s,p,false));
+    for(const c of L){let v=0;for(const d of deals)v+=U[AI.rollout(s,p,d.map(h=>h.slice()),seats,s.trick,p,c,want,goal)];if(v>bv){bv=v;best=c}}
+    return{t:'play',c:best};
+  },
+  act(s,p,level){
+    const sharp=level!=='relaxed';
+    const tryIt=(list,extra=()=>0)=>{let b=null,bv=-1e9;for(const a of list){const x={...s,board:s.board.map(r=>r.slice()),reserve:s.reserve.slice()};
+      if(a.t==='place'){if(a.from<0)x.reserve[p]--;else x.board[a.from][p]--;x.board[s.target][p]++}
+      if(a.t==='evict'){x.board[s.target][a.q]--}
+      if(a.t==='fly'){x.board[a.from][p]--;x.board[a.to][p]++}
+      const v=AI.worth(s,p,x.board,x.reserve[p])+extra(a);if(v>bv){bv=v;b=a}}return b};
+    switch(s.phase){
+      case'study':case'recap':return{t:'ok'};
+      case'bid':return AI.bid(s,p,sharp);
+      case'play':return AI.play(s,p,sharp);
+      case'settle':return tryIt(sources(s,p,s.target).map(f=>({t:'place',from:f})));
+      case'raid':return tryIt(s.players.map((_,q)=>q).filter(q=>q!==p&&s.board[s.target][q]>0).map(q=>({t:'evict',q})));
+      case'shuttle':return tryIt([{t:'stay'},...shuttleMoves(s,p).map(m=>({t:'fly',...m}))],a=>a.t==='fly'?-1.3*(9-s.round)/9*a.b/2:0);
+      case'anom':{ // compare the cheapest fix with accepting the miss
+        const b=s.bids[p],t=s.tricks[p],bare={...s,anom:s.anom.map((x,q)=>q===p?[]:x)};
+        let i=0;s.opts.forEach((o,k)=>{if(AI.setCost(s,o)<AI.setCost(s,s.opts[i]))i=k});
+        return{t:'use',i:AI.outcome(s,p,b.m,b.f,t)>AI.outcome(bare,p,b.m,b.f,t)?i:-1}}
+    }
+  }
+};
+
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('oru.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('oru.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('oru.'+k)}catch{}}};
+const opt=Object.assign({look:'dusk',speed:'normal',tap:false,name:'',level:'sharp',rivals:2},store.get('opt',{}));
+const saveOpt=()=>{store.set('opt',opt);document.documentElement.dataset.look=opt.look};saveOpt();
+const PACE={slow:1.7,normal:1,fast:.4};
+const VERSION='0.1.0';
+
+/* ---------- pictures ---------- */
+const SUIT=['<circle cx="12" cy="12" r="5.5"/><path d="M12 1l2 4h-4zM12 23l2-4h-4zM1 12l4-2v4zM23 12l-4-2v4zM4 4l4.300 1.500-2.800 2.800zM20 4l-1.500 4.300-2.800-2.800zM4 20l1.500-4.300 2.800 2.800zM20 20l-4.300-1.500 2.800-2.800z"/>',
+ '<path d="M12 1.500C15 7 19.500 10.500 19.500 15a7.500 7.500 0 0 1-15 0C4.500 10.500 9 7 12 1.500z"/>','<path d="M21 3C9 3 3 8 3 14.500c0 2 .6 3.500 1.400 4.600L2.500 22l1.400 1 2-2.600C14 23.500 21 17 21 3zM7 17.500C9 13 12 10 16.500 7.500 13.500 11 10.500 14 8.300 18z" fill-rule="evenodd"/>',
+ '<path d="M12 1l7 7-7 15L5 8z"/><path d="M12 1l2.500 7L12 23 9.500 8z" fill="#fff8" />'];
+const SNAME=['Sun','Tide','Leaf','Crystal'],SCOL=['#ffc04a','#5dbcf5','#7fd487','#f58ac6'];
+const suitSvg=(s,c)=>`<svg viewBox="0 0 24 24" fill="${c||'currentColor'}" aria-hidden="true">${SUIT[s]}</svg>`;
+const COMETS='<svg viewBox="0 0 24 24"><path d="M22 2C14 4 7 8 4 13l7 7c5-3 9-10 11-18z" fill="#ff7350"/><path d="M19 5c-5 2-9 5-11.500 9l3 3C15 14 17.500 10 19 5z" fill="#ffd05a"/><circle cx="7.500" cy="16.500" r="5" fill="#fff3da"/></svg>';
+const HOLLOWS='<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11.500" ry="4.500" fill="none" stroke="#7fd0ff" stroke-width="2" transform="rotate(-20 12 12)"/><circle cx="12" cy="12" r="6" fill="#020709" stroke="#d7a6ff" stroke-width="1.200"/></svg>';
+const FACE={11:'J',12:'Q',13:'K',14:'A'},rk=c=>FACE[rankOf(c)]||rankOf(c);
+const cardName=c=>c===COMET?'Comet, always wins':c===HOLLOW?'Hollow, always loses':rk(c)+' of '+SNAME[suitOf(c)];
+const cardIn=c=>isSpec(c)?`<span>${c===COMET?'Comet':'Hollow'}</span>${c===COMET?COMETS:HOLLOWS}`:`<span>${rk(c)}</span>${suitSvg(suitOf(c))}`;
+const cardCls=c=>'card '+(isSpec(c)?'sp':'s'+suitOf(c));
+const TOK=['<path d="M2 20a10 11 0 0 1 20 0z"/><path d="M10 20v-6h4v6z" fill="#0007"/>','<path d="M12 2l10 18H2z"/><path d="M12 10l3.500 10h-7z" fill="#0007"/>','<path d="M4 20V8l4 3V5h8v6l4-3v12z"/><path d="M10 20v-6h4v6z" fill="#0007"/>','<path d="M12 2l8 5v8l-8 7-8-7V7z"/><circle cx="12" cy="11" r="3.500" fill="#0007"/>'];
+const tok=p=>`<svg viewBox="0 0 24 22" fill="var(--p${p})" aria-hidden="true">${TOK[p]}</svg>`;
+/* nine moons, lit from the upper left */
+const MART=[
+ ['#cfc6ba','#a79c90','<circle cx="34" cy="38" r="11"/><circle cx="66" cy="30" r="7"/><circle cx="60" cy="66" r="14"/><circle cx="28" cy="68" r="6"/>'],
+ ['#5cc3c9','#2b8f9e','<path d="M0 44c18-9 30 7 50 0s32-9 50 0v13c-18-9-32 7-50 0s-32 9-50 0zM0 72c18-7 32 7 50 0s32-7 50 0v8H0z"/>'],
+ ['#e87a4c','#8e2f22','<path d="M50 18l9 22 21 6-17 13 6 25-19-14-21 13 6-24-17-14 23-4z"/><circle cx="50" cy="50" r="9" fill="#ffd05a"/>'],
+ ['#f2d9a4','#c98f4e','<circle cx="30" cy="30" r="9"/><circle cx="58" cy="24" r="5"/><circle cx="72" cy="48" r="10"/><circle cx="42" cy="56" r="7"/><circle cx="24" cy="64" r="5"/><circle cx="58" cy="78" r="8"/>'],
+ ['#c94f3d','#ffb347','<path d="M10 40l20 8 8-14 16 12 14-18 22 10-20 8-10 16-18-4-6 22-8-20z"/>'],
+ ['#dff1f7','#9cc9dd','<path d="M0 0h100v30c-14 10-22-4-34 4s-22 10-34 0-20 6-32 0z" fill="#fff"/><path d="M20 62l22 6 14-10 24 12M42 68l4 24" fill="none" stroke="#9cc9dd" stroke-width="3"/>'],
+ ['#8fe0c0','#3da98b','<path d="M50 6l20 30-20 14-22-14zM28 36l22 14-6 40-30-26zM70 36l24 14-30 40-14-40z" fill-opacity=".55"/>'],
+ ['#8d86b8','#5f578f','<ellipse cx="50" cy="34" rx="60" ry="7"/><ellipse cx="50" cy="54" rx="60" ry="5"/><ellipse cx="50" cy="72" rx="60" ry="8"/>'],
+ ['#f4a6c8','#7f7fe0','<path d="M-5 30C30 10 60 60 105 30v14C60 74 30 24-5 44z"/><path d="M-5 62C30 42 60 92 105 62v10C60 102 30 52-5 72z" fill="#ffe08a"/>']];
+let uid=0;
+function moonArt(i){const [a,b,d]=MART[i],k='m'+uid++;return`<defs><clipPath id="${k}"><circle cx="50" cy="50" r="42"/></clipPath></defs><g clip-path="url(#${k})"><rect width="100" height="100" fill="${a}"/><g fill="${b}">${d}</g><path d="M100 0v100H0C60 96 92 60 88 0z" fill="#031b2255"/></g><path d="M13 42A38 38 0 0 1 44 12" stroke="#fff9" stroke-width="3" fill="none" stroke-linecap="round"/>`}
+function drawArt(){
+  const at=(i,x,y,r)=>`<svg x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" viewBox="0 0 100 100">${moonArt(i)}</svg>`;
+  let st='';for(let i=0;i<46;i++)st+=`<circle cx="${(i*97)%400}" cy="${(i*61)%330}" r="${.8+i%3*.5}" fill="#fff3da" opacity="${.35+i%4*.15}"/>`;
+  $('art').innerHTML=`<defs><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffcf73"/><stop offset="1" stop-color="#e2603f"/></linearGradient><clipPath id="pc"><circle cx="205" cy="265" r="118"/></clipPath></defs>${st}
+  <path d="M30 330A190 52 -16 0 1 378 214" fill="none" stroke="#fff3da" stroke-width="16" opacity=".55"/>
+  <circle cx="205" cy="265" r="118" fill="url(#pl)"/><g clip-path="url(#pc)"><path d="M80 210c60 26 160-10 260-30v22c-90 14-190 60-260 34zM80 270c80 30 170-16 260-34v34c-90 16-190 60-260 30zM80 340c90 16 160-20 260-40v18c-90 20-180 60-260 44z" fill="#fff3da" opacity=".3"/><path d="M330 130v270H120c120-10 180-120 170-270z" fill="#5a1e1a" opacity=".35"/></g>
+  <path d="M30 330C40 392 330 300 378 214" fill="none" stroke="#fff3da" stroke-width="16"/><path d="M34 340C60 384 320 300 374 226" fill="none" stroke="#2f8580" stroke-width="3" opacity=".6"/>
+  ${at(5,72,118,34)}${at(8,330,96,46)}${at(2,350,360,26)}${at(6,52,226,18)}${at(1,212,80,17)}
+  <path d="M0 470C80 390 170 420 240 445s110-10 160-30v400H0z" fill="#14636a"/><path d="M0 530c90-50 190-20 260-30s100-30 140-50v360H0z" fill="#0a444d"/>
+  <g transform="translate(82 372)"><path d="M0 60a46 46 0 0 1 92 0z" fill="#ff7350"/><path d="M60 18a46 46 0 0 1 32 42H70c2-16-2-30-10-42z" fill="#b83c26"/><path d="M36 60V38a10 10 0 0 1 20 0v22z" fill="#ffe9a8"/><path d="M46 14V-14" stroke="#fff3da" stroke-width="3"/><path d="M46-14l22 7-22 8z" fill="#ffd05a"/></g>
+  <g transform="translate(232 420)"><path d="M0 44a30 30 0 0 1 60 0z" fill="#ffd05a"/><path d="M40 16a30 30 0 0 1 20 28H46c1-11-1-20-6-28z" fill="#c07d1c"/><circle cx="24" cy="32" r="6" fill="#0a444d"/></g>
+  <g transform="translate(322 384)"><path d="M14 0c14 14 16 40 12 62H2C-2 40 0 14 14 0z" fill="#fff3da"/><path d="M14 0c14 14 16 40 12 62h-8c4-24 3-44-4-62z" fill="#a9cfca"/><circle cx="13" cy="28" r="5" fill="#14636a"/><path d="M2 46l-10 24h12zM26 46l10 24H24z" fill="#ff7350"/></g>`;
+}
+drawArt();
+/* the board: a winding path so that neighbours really are neighbours */
+const CELL=[0,1,2,5,4,3,6,7,8];
+{const o=Array(9);CELL.forEach((c,i)=>o[c]=i);
+$('board').innerHTML=`<svg id="orbit" viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-width="2.500"><path vector-effect="non-scaling-stroke" stroke-dasharray="2 7" stroke-linecap="round" d="M50 50H250C310 50 310 150 250 150H50C-10 150-10 250 50 250H250"/></svg>`+
+ o.map(i=>`<button class="moon" data-m="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${moonArt(i)}</svg><span class="tok"></span><span class="tag"></span></button>`).join('')}
+
+/* ---------- game session ---------- */
+let G=null,timer=0,selM=-1,selC=null,shown='',lastLog=0,prevB=null;
+const view=()=>G.mode==='guest'?G.v:G.s,me=()=>G.me;
+const seatBot=p=>{const x=G.s.players[p];return x.bot||x.away};
+function start(names,mode,extra={}){G={mode,me:0,s:newGame(names),...extra};enter()}
+function enter(){selM=-1;selC=null;shown='';prevB=null;lastLog=view().log.length;show('game');changed()}
+function show(id){for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id===id);if(id==='menu')$('bResume').hidden=!store.get('save',null)}
+function act(a){
+  if(G.mode==='guest'){Net.toHost({t:'act',a,seq:G.v.seq});return}
+  doAct(G.me,a);
+}
+function doAct(p,a){try{apply(G.s,p,a)}catch(e){console.log('refused',e.message);return false}changed();return true}
+function changed(){
+  if(G.mode!=='guest'){
+    if(G.s.phase==='over')store.del('save');else store.set('save',{mode:G.mode,s:G.s,code:G.code,tokens:G.tokens});
+    if(G.mode==='host')Net.cast();
+    schedule();
+  }
+  selC=null;if(view().phase!=='bid')selM=-1;
+  render();
+}
+function schedule(){
+  clearTimeout(timer);const s=G.s,w=pending(s),k=PACE[opt.speed],g=G;
+  const later=(f,ms)=>timer=setTimeout(()=>{if(G===g)f()},ms);
+  if(w.type==='over')return;
+  if(w.type==='auto')return later(()=>doAct(-1,{t:'next'}),1500*k);
+  const b=w.seats.filter(seatBot);if(!b.length)return;
+  const p=b[0],away=s.players[p].away&&!s.players[p].bot;
+  if(w.type==='recap'||w.type==='study')return later(()=>doAct(p,{t:'ok'}),away?6000:60);
+  later(()=>doAct(p,AI.act(s,p,s.level||'sharp')),away?8000:(w.type==='play'?750:w.type==='bid'?1000:900)*k);
+}
+/* ---------- drawing ---------- */
+const btn=(html,a,cls='')=>`<button class="${cls}" data-a='${esc(JSON.stringify(a))}'>${html}</button>`;
+const who=(v,p)=>p===me()?'You':esc(v.players[p].name);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function setText(){
+  const v=view(),p=me(),mine=pending(v).seats.includes(p),b=v.bids[p],T=v.turn;let say='',act='';
+  const wait=x=>`${esc(v.players[T].name)} ${x}`;
+  const trick=()=>v.trick.map((x,i)=>`<div class="tc ${v.phase==='trick'&&x.p===v.win?'win':''}"><div class="${cardCls(x.c)} ${i===v.trick.length-1&&v.phase==='play'?'in':''}">${cardIn(x.c)}</div><span>${who(v,x.p)}</span></div>`).join('');
+  if(v.phase==='bid'){
+    if(!mine){say=wait('is choosing a bid…');if(selM>=0)selM=-1}
+    else if(selM<0){say=`How many of the ${plural(v.round,'trick')} will you win?<small>Tap the moon with that number to bid on it.</small>`;act=btn('Sit this one out<small>Nothing gained, nothing lost</small>',{t:'pass'})}
+    else{const n=selM+1,sets=n<=v.round||Array.from({length:v.round+1},(_,t)=>t).some(t=>anomSets(v.anom[p],t,n).length);
+      say=`${MOONS[selM]}: reach exactly ${plural(n,'trick')}<small>${!sets?'You cannot reach this, even with anomalies.':n>v.round?'More than you hold, so you will need anomalies.':'Success puts 2 settlers here.'}</small>`;
+      act=btn('Charter<small>+ draw a shuttle</small>',{t:'bid',m:selM,f:'charter'},'go')+(raidable(v,p,selM)?btn('Raid<small>+ evict a rival</small>',{t:'bid',m:selM,f:'raid'},'go'):'<button disabled>Raid<small>No rivals here</small></button>')}
+  }else if(v.phase==='play'||v.phase==='trick'){
+    const inn=b&&b!=='pass',need=inn?b.m+1-v.tricks[p]:0,goal=!inn?'You are sitting out.':`You have ${v.tricks[p]} of ${b.m+1}.`+(need<0?' Over your bid.':'');
+    say=v.phase==='trick'?`${who(v,v.win)} ${v.win===p?'win':'wins'} the trick.<small>${goal}</small>`:mine?`Your turn. ${goal}<small>${selC!==null?'Tap it again to play.':v.trick.length?ledSuit(v.trick)>=0?'Follow '+SNAME[ledSuit(v.trick)]+' if you can.':'Any card may set the suit.':'Lead any card.'}</small>`:wait('is playing…')+`<small>${goal}</small>`;
+    act=trick();
+  }else if(v.phase==='settle'){
+    if(!mine)say=wait('is placing settlers…');
+    else{say=`Settle ${MOONS[v.target]}${v.left>1?' ('+v.left+' to place)':''}<small>Where does the settler come from?</small>`;act=sources(v,p,v.target).map(f=>btn(f<0?`Reserve (${v.reserve[p]})`:MOONS[f],{t:'place',from:f},f<0?'go':'')).join('')}
+  }else if(v.phase==='anom'){
+    if(!mine)say=wait('may bend the count…');
+    else{say=`You won ${v.tricks[p]}, but bid ${b.m+1}<small>Anomalies can fix it. Each works once per game.</small>`;act=v.opts.map((o,i)=>btn('Use '+o.join(' ').replace('x2','×2').replace(/-/g,'−'),{t:'use',i},'go')).join('')+btn('Accept the miss',{t:'use',i:-1})}
+  }else if(v.phase==='raid'){
+    if(!mine)say=wait('is choosing who to evict…');
+    else{say='Evict one settler from '+MOONS[v.target];act=v.players.map((x,q)=>q!==p&&v.board[v.target][q]>0?btn(tok(q).replace('<svg','<svg width="18" height="16"')+' '+esc(x.name),{t:'evict',q}):'').join('')}
+  }else if(v.phase==='shuttle'){
+    if(!mine)say=wait('may fly a shuttle…');
+    else{say='Fly one shuttle?<small>It moves one settler exactly 1, 2 or 3 moons.</small>';act=btn('Not now',{t:'stay'},'go')+shuttleMoves(v,p).map(m=>btn(`${MOONS[m.from]} → ${MOONS[m.to]}<small>Shuttle ${m.b}</small>`,{t:'fly',...m})).join('')}
+  }else if(v.phase==='over')say='The nine expeditions are over.',act='<button class="go" id="fin">See the result</button>';
+  else say=v.acks.includes(p)?'Waiting for the other captains…':'';
+  $('say').innerHTML=say;$('act').innerHTML=act;if($('fin'))$('fin').onclick=()=>overSheet();
+}
+function render(){
+  const v=view(),p=me(),w=pending(v),mine=w.seats.includes(p),sc=scoreOf(v.board,v.n),tr=suitOf(v.trump);
+  $('round').textContent=`Round ${v.round}/9`;
+  $('trump').innerHTML=suitSvg(tr,opt.look==='noon'?['#b56a00','#0f69a5','#24772f','#a52a72'][tr]:SCOL[tr])+``;$('trump').insertAdjacentHTML('afterbegin','<span>Trump</span>');$('trump').setAttribute('aria-label','Trump suit: '+SNAME[tr]);
+  $('seats').innerHTML=from(v,p).map(q=>{const b=v.bids[q],x=v.players[q];
+    const st=b===null?'to bid':b==='pass'?'sits out':`${v.tricks[q]} of ${b.m+1}`;
+    return`<button class="seat ${w.seats.includes(q)&&!['recap','study'].includes(w.type)?'turn':''}" data-seat="${q}"><b>${tok(q)}<span>${who(v,q)}</span></b><i>${x.away?'away':st}<em>${sc[q].total}</em></i></button>`}).join('');
+  for(const el of document.querySelectorAll('.moon')){const m=+el.dataset.m,q=v.bids.findIndex(b=>b&&b!=='pass'&&b.m===m),bidding=v.phase==='bid'&&mine;
+    el.classList.toggle('can',bidding&&q<0&&selM<0);el.classList.toggle('off',bidding&&q>=0);el.classList.toggle('sel',selM===m||(v.phase==='settle'&&v.target===m));
+    el.setAttribute('aria-label',`${m+1} ${MOONS[m]}, ${plural(VALUE[m],'point')} per settler. `+v.board[m].map((c,k)=>c?`${v.players[k].name} ${c}`:'').filter(Boolean).join(', '));
+    el.querySelector('.tag').innerHTML=`<b>${m+1}</b> ${MOONS[m]}`;
+    el.querySelector('.tok').innerHTML=v.board[m].map((c,k)=>c?`<span class="${prevB&&prevB[m][k]<c?'new':''}">${tok(k)}${c}</span>`:'').join('');
+    el.querySelector('.flag')?.remove();if(q>=0){const f=document.createElement('span');f.className='flag';f.style.background=`var(--p${q})`;f.textContent=(q===p?'You':v.players[q].name)+(v.bids[q].f==='raid'?' ⚔':'');el.append(f)}}
+  prevB=v.board.map(r=>r.slice());
+  setText();
+  $('game').classList.toggle('wide',!v.hands[p].length&&['settle','anom','raid','shuttle','recap','over'].includes(v.phase));
+  const h=v.hands[p],W=$('hand').clientWidth||360,cw=66,step=h.length>1?Math.min(cw+6,(W-cw)/(h.length-1)):0,x0=(W-cw-step*(h.length-1))/2,ok=v.phase==='play'&&mine?legal(h,v.trick):null;
+  $('hand').innerHTML=h.map((c,i)=>`<button class="${cardCls(c)} ${selC===c?'up':''} ${ok&&!ok.includes(c)?'no':''}" style="left:${x0+i*step}px" data-c="${c}" aria-label="${cardName(c)}">${cardIn(c)}</button>`).join('');
+  /* news */
+  const L=v.log;if(L.length&&v.phase!=='over'){const e=L[L.length-1],key=v.seq+e.t;if(render.k!==L.length+e.t+e.p){render.k=L.length+e.t+e.p;if(v.seq&&e.p!==p&&!/^bids/.test(e.t))toast(v.players[e.p].name+' '+e.t.replace('evicts You','evicts you'))}}
+  /* sheets that belong to a phase */
+  const key=v.phase+v.round;
+  if((v.phase==='study'||v.phase==='recap')&&!v.acks.includes(p)&&shown!==key){shown=key;v.phase==='study'?studySheet():recapSheet()}
+  if(v.phase==='over'&&shown!==key){shown=key;setTimeout(()=>G&&view().phase==='over'&&overSheet(),900)}
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+$('board').onclick=e=>{const b=e.target.closest('.moon');if(!b||!G)return;const m=+b.dataset.m,v=view();
+  if(v.phase==='bid'&&pending(v).seats.includes(me())){if(v.bids.some(x=>x&&x!=='pass'&&x.m===m))return toast('That moon already has a bid');selM=selM===m?-1:m;render()}else moonSheet(m)};
+$('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;const c=+b.dataset.c,v=view();
+  if(v.phase!=='play'||!pending(v).seats.includes(me()))return;
+  if(!legal(v.hands[me()],v.trick).includes(c))return toast('You must follow '+SNAME[ledSuit(v.trick)]);
+  if(opt.tap||selC===c)act({t:'play',c});else{selC=c;render()}};
+$('act').onclick=e=>{const b=e.target.closest('[data-a]');if(b){const a=JSON.parse(b.dataset.a);for(const x of $('act').querySelectorAll('button'))x.disabled=true;selM=-1;act(a)}};
+$('seats').onclick=()=>scoreSheet();$('gScore').onclick=()=>scoreSheet();$('gHow').onclick=()=>howSheet();
+$('gMenu').onclick=()=>{const g=G;sheet(`<h2>Leave the table?</h2><p>${g.mode==='solo'?'Your game is saved. Pick Resume on the first screen to go on.':g.mode==='host'?'You run this room, so the game pauses for everyone until you resume.':'The computer plays for you while you are away. Join again with the same code to take your seat back.'}</p><div class="row"><button id="stay">Keep playing</button><button class="go" id="leave">Leave</button></div>`);$('stay').onclick=close;$('leave').onclick=()=>{quit();close()}};
+function quit(){clearTimeout(timer);Net.stop();G=null;show('menu')}
+
+/* ---------- sheets ---------- */
+let lock=false;
+function sheet(html,locked=false){lock=locked;$('box').innerHTML=html;$('box').scrollTop=0;$('sheet').classList.add('on')}
+function close(){$('sheet').classList.remove('on');lock=false;$('box').innerHTML=''}
+$('sheet').onclick=e=>{if(e.target===$('sheet')&&!lock)close()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!lock)close()});
+const ack=()=>{close();act({t:'ok'})};
+function moonSheet(m){const v=view(),g=GROUPS.filter(g=>g.moons.includes(m));
+  sheet(`<h2>${m+1}. ${MOONS[m]}</h2><p>${plural(VALUE[m],'point')} per settler. Leading adds 2, being the only captain here adds 3.</p><ul>${v.players.map((x,q)=>`<li>${tok(q)} ${who(v,q)}: ${plural(v.board[m][q],'settler')}</li>`).join('')}</ul>${g.map(g=>`<p><b>${g.name}</b> (${g.moons.map(i=>MOONS[i]).join(', ')}): lead +${g.lead}, alone +${g.sole}. You need a settler on every moon of the group.</p>`).join('')}<button class="go" id="ok">Close</button>`);$('ok').onclick=close}
+function table(v){const s=scoreOf(v.board,v.n),c=v.players.map((_,i)=>i),row=(n,f,k='')=>`<tr class="${k}"><td>${n}</td>${c.map(q=>`<td>${f(q)}</td>`).join('')}</tr>`;
+  return`<table><tr><th></th>${c.map(q=>`<th>${tok(q)}</th>`).join('')}</tr>${MOONS.map((n,i)=>row(`${i+1} ${n}`,q=>s[q].moons[i]||'·')).join('')}${GROUPS.map((g,k)=>row(g.name,q=>s[q].groups[k]||'·')).join('')}${row('Total',q=>s[q].total,'tot')}</table>`}
+function scoreSheet(){const v=view();
+  sheet(`<h2>Scores now</h2><p>${v.players.map((x,q)=>tok(q).replace('<svg','<svg width="18" height="16"')+' '+who(v,q)).join('&ensp;')}</p>${table(v)}<h3>In hand</h3><table><tr><th></th><th>Reserve</th><th>Shuttles</th><th>Anomalies</th></tr>${v.players.map((x,q)=>`<tr><td>${who(v,q)}</td><td>${v.reserve[q]}</td><td>${v.boats[q].join(', ')||'–'}</td><td>${v.anom[q].join(' ').replace('x2','×2').replace('-1','−1')||'–'}</td></tr>`).join('')}</table><div class="row"><button class="go" id="ok">Close</button></div>`);$('ok').onclick=close}
+function studySheet(){const v=view();
+  sheet(`<h2>Open hands</h2><p>Round ${v.round} is dealt face up. Look well: the cards are hidden once you continue.</p>${from(v,me()).map(q=>`<h3>${who(v,q)}</h3><div class="cards">${v.hands[q].map(c=>`<div class="${cardCls(c)}" title="${cardName(c)}">${cardIn(c)}</div>`).join('')}</div>`).join('')}<div class="row"><button class="go" id="ok">I have seen enough</button></div>`,true);$('ok').onclick=ack}
+function recapSheet(){const v=view(),s=scoreOf(v.board,v.n);
+  sheet(`<h2>Round ${v.round} is done</h2><table><tr><th></th><th>Bid</th><th>Won</th><th>Result</th><th>Points</th></tr>${from(v,me()).map(q=>{const r=v.results[q];return`<tr><td>${tok(q)} ${who(v,q)}</td>${r?`<td>${r.m+1}</td><td>${r.t}${r.used.length?' '+r.used.join(' ').replace('x2','×2').replace('-1','−1'):''}</td><td>${r.ok?'Made it':'Missed'}${r.note?'<br><span class="dim">'+esc(r.note)+'</span>':''}</td>`:'<td>–</td><td>–</td><td>Sat out</td>'}<td><b>${s[q].total}</b></td></tr>`}).join('')}</table><div class="row"><button id="look">See the board</button><button class="go" id="ok">Round ${v.round+1}</button></div>`,true);
+  $('ok').onclick=ack;$('look').onclick=()=>{close();$('say').textContent='The board after round '+v.round;$('act').innerHTML='<button class="go" id="nx">Start round '+(v.round+1)+'</button>';$('nx').onclick=ack}}
+function overSheet(){const v=view(),r=ranking(v),w=r[0];
+  sheet(`<h2>${w.p===me()?'You rule the moons!':esc(v.players[w.p].name)+' rules the moons'}</h2><p>${r.map((x,i)=>`${i+1}. ${who(v,x.p)}, ${plural(x.total,'point')}`).join('<br>')}</p>${table(v)}<p class="dim">Ties go to the captain on more moons, then with more settlers.</p><div class="row"><button id="mn">Menu</button>${G.mode==='guest'?'':'<button class="go" id="again">Play again</button>'}</div>`);
+  $('mn').onclick=()=>{quit();close()};if($('again'))$('again').onclick=()=>{close();const l=G.s.level;G.s=newGame(G.s.players);G.s.level=l;enter()}}
+const press=(k,vals)=>`<div class="row">${vals.map(([x,t])=>`<button data-k="${k}" data-v='${JSON.stringify(x)}' aria-pressed="${opt[k]===x}">${t}</button>`).join('')}</div>`;
+function wirePress(){for(const b of $('box').querySelectorAll('[data-k]'))b.onclick=()=>{opt[b.dataset.k]=JSON.parse(b.dataset.v);saveOpt();for(const x of $('box').querySelectorAll(`[data-k="${b.dataset.k}"]`))x.setAttribute('aria-pressed',x===b);if(G)render()}}
+function howSheet(){sheet(`<h2>How to play</h2>
+<p>You lead settlers to nine moons. Over nine rounds you guess how many tricks you will win. The number you name is also the moon you settle.</p>
+<h3>1. The deal</h3><p>Round 1 gives everyone 1 card, round 9 gives 9. One more card is turned up: its suit is trump. In rounds 8 and 9 all hands are shown for a moment first.</p>
+<h3>2. The bid</h3><p>Tap a moon to promise exactly that many tricks. Each moon takes one bid. Choose how to go:</p><ul><li><b>Charter</b>: 2 settlers and a random shuttle.</li><li><b>Raid</b>: only where a rival lives. 2 settlers, and you evict one rival.</li><li><b>Sit out</b>: you skip the round.</li></ul>
+<h3>3. The tricks</h3><p>Follow the suit that was led if you can. The highest trump wins, otherwise the highest card of the led suit. Cards rank up to 10, J, Q, K, A.</p><ul><li><b>Comet</b> always wins. <b>Hollow</b> always loses. You may play them at any time.</li><li>Win a trick <b>with a 9</b> and you place a settler at once, on the moon that matches your trick count so far.</li></ul>
+<h3>4. The count</h3><ul><li><b>Made it</b>: put 2 settlers on your moon, from your reserve or from other moons.</li><li><b>Missed</b>: put 1 settler on the moon that matches your tricks, unless someone else bid there.</li><li><b>No tricks at all</b>: you lose a settler for good.</li><li><b>Anomalies</b> −1, +1, ×2 and +3 bend your count to match your bid. You may combine them in any order, but each works once per game.</li></ul>
+<h3>5. Shuttles</h3><p>After the count you may fly one shuttle. It moves one settler exactly 1, 2 or 3 moons along the path.</p>
+<h3>Points at the end</h3><table><tr><th>Moons</th><th>Each settler</th></tr><tr><td>Ash, Brine</td><td>1</td></tr><tr><td>Cinder, Dapple</td><td>2</td></tr><tr><td>Ember, Frost, Glint</td><td>3</td></tr><tr><td>Hush, Iris</td><td>4</td></tr></table>
+<table><tr><th>Bonus</th><th>Most settlers</th><th>Only you</th></tr><tr><td>One moon</td><td>+2</td><td>+3</td></tr>${GROUPS.map(g=>`<tr><td>${g.name} (${g.moons[0]+1}–${g.moons.at(-1)+1})</td><td>+${g.lead}</td><td>+${g.sole}</td></tr>`).join('')}</table><p>A tie for the most gives no bonus. A group counts only if you live on all of its moons. The Belt and the Trine both count.</p>
+<div class="row"><button class="go" id="ok">Got it</button></div>`);$('ok').onclick=close}
+const LICENSE=`MIT License. Copyright (c) 2026 dusiaclaw. Permission is granted, free of charge, to use, copy, modify, publish and distribute this software, provided this notice is kept. The software comes "as is", without warranty of any kind.`;
+function setSheet(){sheet(`<h2>Settings</h2><label>Look</label>${press('look',[['dusk','Dusk'],['noon','Noon'],['night','Night']])}<label>Game speed</label>${press('speed',[['slow','Slow'],['normal','Normal'],['fast','Fast']])}<label>Playing a card</label>${press('tap',[[false,'Two taps'],[true,'One tap']])}
+<h3>Install on your phone</h3><p>Open the game at its web address, not inside another app.</p><ul><li><b>Android, Chrome</b>: menu ⋮, then Add to Home screen.</li><li><b>iPhone, Safari</b>: Share, then Add to Home Screen.</li></ul><h3>License</h3><p class="dim">${LICENSE}</p><p class="dim">Moons of Oru ${VERSION}. The rules follow the board game Azorean Settlers by Carlos Domingues (Azorean Board Games, 2026). This is an unofficial fan project with its own theme, text and art.</p><div class="row"><button class="go" id="ok">Done</button></div>`);wirePress();$('ok').onclick=close}
+const BOTS=['Mirka','Osk','Tavi'];
+function soloSheet(){sheet(`<h2>Play the computer</h2><label>Computer captains</label>${press('rivals',[[1,'1'],[2,'2'],[3,'3']])}<label>How well they play</label>${press('level',[['relaxed','Relaxed'],['sharp','Sharp']])}<div class="row"><button class="go" id="ok">Launch</button></div>`);wirePress();
+  $('ok').onclick=()=>{close();start([{name:'You'},...BOTS.slice(0,opt.rivals).map(name=>({name,bot:true}))],'solo');G.s.level=opt.level}}
+$('bSolo').onclick=soloSheet;$('bHow').onclick=howSheet;$('bSet').onclick=setSheet;
+$('bResume').onclick=()=>resume();
+function resume(){const x=store.get('save',null);if(!x)return;if(x.mode==='host'){x.s.players.forEach((p,i)=>{if(i&&!p.bot)p.away=true})}G={mode:x.mode,me:0,s:x.s,code:x.code,tokens:x.tokens};if(x.mode==='host')Net.host(x.code,()=>toast('Room '+x.code+' is open again'));enter()}
+
+/* ---------- online: phone to phone, the host runs the rules ---------- */
+const LIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const Net={peer:null,conns:[],link:null,lobby:null,want:null,retry:0,gen:0,
+  id:c=>'moons-of-oru-'+c,
+  blocked:()=>!!window.claude||/claude/.test(location.hostname),
+  lib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.onload=ok;s.onerror=()=>no(new Error('No connection'));document.head.append(s)})},
+  async host(code,ready,tries=0){
+    const g=++Net.gen;try{await Net.lib()}catch{return netFail('Check your internet connection.')}if(g!==Net.gen)return;
+    const fixed=!!code;code=code||Array.from({length:4},()=>ABC[rnd(ABC.length)]).join('');
+    const pr=Net.peer=new Peer(Net.id(code),window.ORU_PEER||{});
+    pr.on('open',()=>{if(g===Net.gen){Net.code=code;ready(code)}});
+    pr.on('error',e=>{if(g!==Net.gen)return;if(e.type==='unavailable-id'&&tries<15){pr.destroy();setTimeout(()=>g===Net.gen&&Net.host(fixed?code:'',ready,tries+1),fixed?4000:50)}else if(e.type!=='peer-unavailable')netFail('The room service did not answer.')});
+    pr.on('disconnected',()=>setTimeout(()=>{if(g===Net.gen&&!pr.destroyed&&pr.disconnected)pr.reconnect()},1500));
+    pr.on('connection',c=>{c.on('data',m=>Net.hear(c,m));c.on('close',()=>Net.gone(c));c.on('error',()=>Net.gone(c))});
+  },
+  hear(c,m){
+    if(!m||typeof m!=='object')return;
+    if(m.t==='hello'){
+      const name=String(m.name||'Guest').slice(0,12),token=String(m.token||'').slice(0,40);
+      if(!token)return;
+      if(G&&G.mode==='host'){const p=G.tokens.indexOf(token);if(p<1)return c.send({t:'no',why:'This game has already started.'});
+        for(const o of Net.conns)if(o.seat===p&&o!==c){o.seat=-1;o.close()}
+        c.seat=p;Net.conns=Net.conns.filter(x=>x.seat>0&&x!==c);Net.conns.push(c);G.s.players[p].away=false;changed();return}
+      if(!Net.lobby)return;
+      const old=Net.lobby.find(x=>x.token===token);
+      if(old){old.c=c;old.name=name}else if(Net.lobby.length>=4)return c.send({t:'no',why:'The room is full.'});else Net.lobby.push({name,token,c});
+      lobbyDraw();
+    }
+    if(m.t==='act'&&G&&G.mode==='host'&&c.seat>0&&m.a&&typeof m.a==='object'){if(m.seq!==G.s.seq&&!['recap','study'].includes(G.s.phase)||!doAct(c.seat,m.a))c.send({t:'view',v:viewFor(G.s,c.seat),p:c.seat})}
+  },
+  gone(c){
+    if(Net.lobby){Net.lobby=Net.lobby.filter(x=>x.c!==c);lobbyDraw()}
+    if(G&&G.mode==='host'&&c.seat>0&&Net.conns.includes(c)){Net.conns=Net.conns.filter(x=>x!==c);G.s.players[c.seat].away=true;toast(G.s.players[c.seat].name+' lost connection');changed()}
+  },
+  cast(){for(const c of Net.conns)if(c.open)c.send({t:'view',v:viewFor(G.s,c.seat),p:c.seat})},
+  token(){let t=store.get('token','')||Net.tok;if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('token',t)}return Net.tok=t},
+  async join(code){
+    const g=++Net.gen;Net.want=code;try{await Net.lib()}catch{return netFail('Check your internet connection.')}if(g!==Net.gen)return;
+    const pr=Net.peer=new Peer(window.ORU_PEER||{});
+    const again=()=>{if(g!==Net.gen)return;pr.destroy();if(++Net.retry>(G?40:3)){Net.retry=0;return netFail(G?'The host is gone.':'No room with that code. Ask your host to keep the room open.')}if(G)toast('Reconnecting…');setTimeout(()=>g===Net.gen&&Net.join(code),2500)};
+    let heard=false,ended=false;const once=()=>{if(!ended){ended=true;again()}};
+    pr.on('open',()=>{const c=Net.link=pr.connect(Net.id(code),{reliable:true});
+      c.on('open',()=>c.send({t:'hello',name:opt.name,token:Net.token()}));
+      c.on('data',m=>{if(g!==Net.gen||!m)return;heard=true;Net.retry=0;
+        if(m.t==='no'){Net.stop();return netFail(String(m.why))}
+        if(m.t==='lobby')waitSheet(code,m.names);
+        if(m.t==='view'){const fresh=!G||G.mode!=='guest'||m.v.round<G.v.round;if(fresh){close();G={mode:'guest',me:m.p,v:m.v,code};enter()}else{const lk=G.v;G.v=m.v;if($('sheet').classList.contains('on')&&lock&&m.v.phase!==lk.phase)close();changed()}}});
+      c.on('close',once);setTimeout(()=>{if(!heard)once()},9000)});
+    pr.on('error',once);
+  },
+  toHost(m){if(Net.link&&Net.link.open)Net.link.send(m);else toast('Reconnecting…')},
+  stop(){Net.gen++;Net.retry=0;if(Net.peer)Net.peer.destroy();Net.peer=Net.link=Net.lobby=null;Net.conns=[]}
+};
+document.addEventListener('visibilitychange',()=>{const p=Net.peer;if(!document.hidden&&p&&!p.destroyed&&p.disconnected)p.reconnect()});
+addEventListener('pagehide',()=>{if(Net.peer)Net.peer.destroy()});
+function netFail(t){if(G&&G.mode==='host')return toast(t);if(G&&G.mode==='guest'){G=null;show('menu')}Net.stop();sheet(`<h2>Not connected</h2><p id="why"></p><div class="row"><button class="go" id="ok">Back</button></div>`);$('why').textContent=t;$('ok').onclick=()=>onlineSheet()}
+function onlineSheet(){
+  if(Net.blocked())return sheet(`<h2>Play with friends</h2><p>Room codes need a direct link between phones, and this preview page does not allow that. They work when the game file runs at its own web address, such as GitHub Pages.</p><div class="row"><button class="go" id="ok">OK</button></div>`),$('ok').onclick=close;
+  sheet(`<h2>Play with friends</h2><label for="nm">Your name</label><input type="text" id="nm" maxlength="12" autocomplete="off"><div class="row"><button class="go" id="mk">Open a room</button></div><label for="cd">Or enter a room code</label><input type="text" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button id="jn">Join</button></div>`);
+  $('nm').value=opt.name;const ok=()=>{opt.name=$('nm').value.trim().slice(0,12);saveOpt();if(!opt.name){$('nm').focus();toast('Enter your name first');return false}return true};
+  $('mk').onclick=()=>{if(!ok())return;sheet('<h2>Opening a room…</h2>',true);Net.host('',c=>{Net.lobby=[];lobbyDraw()})};
+  $('jn').onclick=()=>{const c=$('cd').value.trim().toUpperCase();if(!ok())return;if(!/^[A-Z0-9]{4}$/.test(c))return toast('A code has 4 characters');sheet('<h2>Looking for the room…</h2>',true);Net.retry=0;Net.join(c)}}
+let fill=0;
+function lobbyDraw(){
+  const L=Net.lobby;if(!L||G)return;const names=[opt.name,...L.map(x=>x.name)],free=4-names.length;fill=Math.min(fill,free);if(names.length+fill<2)fill=1;
+  for(const x of L)if(x.c.open)x.c.send({t:'lobby',names});
+  sheet(`<h2>Your room</h2><p>Friends enter this code:</p><div id="code">${Net.code}</div><ul>${names.map((n,i)=>`<li>${esc(n)}${i?'':' (you)'}</li>`).join('')}</ul><label>Add computer captains</label><div class="row">${Array.from({length:free+1},(_,i)=>`<button data-f="${i}" aria-pressed="${fill===i}" ${names.length+i<2?'disabled':''}>${i}</button>`).join('')}</div><div class="row"><button id="no">Close room</button><button class="go" id="st">Start</button></div>`,true);
+  for(const b of $('box').querySelectorAll('[data-f]'))b.onclick=()=>{fill=+b.dataset.f;lobbyDraw()};
+  $('no').onclick=()=>{Net.stop();close()};
+  $('st').onclick=()=>{const l=Net.lobby;Net.lobby=null;Net.conns=l.map((x,i)=>(x.c.seat=i+1,x.c));close();
+    start([{name:opt.name},...l.map(x=>({name:x.name})),...BOTS.slice(0,fill).map(name=>({name,bot:true}))],'host',{code:Net.code,tokens:['',...l.map(x=>x.token)]});G.s.level=opt.level}}
+function waitSheet(code,names){if(!Array.isArray(names)||G)return;sheet(`<h2>Room ${esc(code)}</h2><p>You are in. The host starts the game.</p><ul>${names.slice(0,4).map(n=>`<li>${esc(n)}</li>`).join('')}</ul><div class="row"><button id="no">Leave</button></div>`,true);$('no').onclick=()=>{Net.stop();close()}}
+$('bOnline').onclick=onlineSheet;
+show('menu');addEventListener('resize',()=>G&&render());
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({solo:!!G&&G.mode==='solo'}));hot?.ready?.(d=>{if(d?.solo)resume()});
+if(window.ORU_TEST)window.ORU={get G(){return G},Net,AI};
+}
+
+</script>
+</body></html>

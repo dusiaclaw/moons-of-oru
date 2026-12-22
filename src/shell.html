@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Moons of Oru</title>
+<meta name="claude:search" content="A phone card game about settling nine moons around a ringed planet. Players bid on how many tricks they will win, play cards, and place settlers on the matching moon over nine expeditions. Play against computer captains or friends with a room code. Trick-taking, bidding and area control, drawn in teal, gold and coral.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Moons of Oru">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Righteous&display=swap">
+<style>
+:root{color-scheme:dark;--sky1:#0c4650;--sky2:#2f8580;--sky3:#f0bd68;--panel:#07323a;--panel2:#0e4650;--ink:#fff3da;--dim:#a9cfca;--hot:#ff7350;--hotink:#2b0c04;--gold:#ffd05a;--line:#ffffff2b;--p0:#ff7350;--p1:#ffd05a;--p2:#7fd0ff;--p3:#d7a6ff}
+:root[data-look=noon]{color-scheme:light;--sky1:#9fdcd8;--sky2:#d5efdc;--sky3:#ffd994;--panel:#fff8e8;--panel2:#f1e6cb;--ink:#0b3037;--dim:#3d666b;--hot:#e2512c;--hotink:#fff;--gold:#9a6200;--line:#0b303730;--p0:#e2512c;--p1:#c98a00;--p2:#1f7fc4;--p3:#9150c9}
+:root[data-look=night]{--sky1:#05090f;--sky2:#0d2430;--sky3:#1f5058;--panel:#0a1218;--panel2:#15242c;--ink:#eaf4f2;--dim:#8fb0b0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(var(--sky1),var(--sky2) 62%,var(--sky3));color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+h1,h2,h3{font-family:Righteous,Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 14px;background:var(--panel2);font-weight:800}
+button.go{background:var(--hot);color:var(--hotink)}button:disabled{opacity:.42}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;max-width:560px;margin:auto;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column}.view.on{display:flex}
+#menu{padding:0 20px max(18px,env(safe-area-inset-bottom));justify-content:flex-end;overflow:auto}
+#art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#menu h1{font-size:clamp(44px,14vw,64px);text-align:center;text-shadow:0 3px 0 #0005;color:#fff3da}
+#menu .sub{text-align:center;margin:6px 0 16px;color:#fff3da;font-weight:800;text-shadow:0 1px 3px #0009}
+#menu .stack{display:grid;gap:10px}#menu .stack button{min-height:52px;font-size:18px;box-shadow:0 3px 0 #0004}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<div id="app">
+<section class="view on" id="menu"><svg id="art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<h1>Moons of Oru</h1><p class="sub">Call your tricks. Settle nine moons.</p>
+<div class="stack"><button class="go" id="bResume" hidden>Resume game</button><button class="go" id="bSolo">Play the computer</button><button id="bOnline">Play with friends</button>
+<div class="two"><button id="bHow">How to play</button><button id="bSet">Settings</button></div></div></section>
+<style>
+#game{padding:max(6px,env(safe-area-inset-top)) 0 0}
+#top{display:flex;align-items:center;gap:5px;padding:0 8px;height:46px;flex:none}
+#top b{font:400 17px/1 Righteous,sans-serif}#top .sp{flex:1}
+#top>*{flex:none;white-space:nowrap}#top .sp{flex:1}#top button{min-width:44px;padding:0 9px;font-size:15px;background:var(--panel)}
+#trump{display:flex;align-items:center;gap:5px;background:var(--panel);border-radius:14px;height:44px;padding:0 9px;font-weight:800;font-size:14px}#trump svg{width:20px;height:20px}
+#seats{display:flex;gap:6px;padding:4px 10px;flex:none}
+.seat{flex:1;background:var(--panel);border-radius:12px;padding:5px 6px;font-size:13px;line-height:1.3;border:2px solid transparent;min-height:48px;text-align:left}
+.seat.turn{border-color:var(--gold)}.seat b{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}.seat b span{overflow:hidden;text-overflow:ellipsis;flex:1}.seat i{display:flex;justify-content:space-between}.seat em{font-style:normal;font-weight:900;color:var(--gold)}.seat svg{width:16px;height:16px;flex:none}.seat i{font-style:normal;color:var(--dim);white-space:nowrap}
+#board{flex:1;min-height:0;position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:2px 6px}
+#orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.moon{position:relative;background:none;padding:0;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:20px}
+.moon>svg{position:absolute;height:min(100%,118px);max-width:100%;aspect-ratio:1;transition:transform .2s}
+.moon.can>svg{filter:drop-shadow(0 0 7px var(--gold))}.moon.off{opacity:.5}.moon.sel>svg{transform:scale(1.12)}
+.moon .tag{position:absolute;bottom:1px;background:var(--panel);border-radius:10px;padding:1px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.moon .tag b{font-weight:900;color:var(--gold)}
+.moon .tok{position:relative;display:grid;grid-template-columns:auto auto;gap:2px;margin-bottom:12px}.moon .tok span{display:flex;align-items:center;background:#06262ce0;color:#fff;border-radius:9px;padding:1px 5px 1px 3px;font-size:14px;font-weight:900;line-height:1.3}.tok svg{width:18px;height:18px}
+.tok .new{animation:pop .5s}@keyframes pop{0%{transform:scale(2)}}
+.flag{position:absolute;top:0;right:2px;border-radius:10px;padding:2px 7px;font-size:13px;font-weight:900;color:#1d0d06;line-height:1.35;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-look=noon] .flag{color:#fff}
+#table{flex:none;height:138px;margin:0 8px;background:var(--panel);border-radius:18px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#game.wide #hand{display:none}#game.wide #table{height:calc(256px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+#act:has(.tc){justify-content:center}
+#say{font-size:15px;line-height:1.25;font-weight:800;flex:none}#say small{font-size:13px;color:var(--dim);font-weight:600;display:block}
+#act{flex:1;min-height:0;display:flex;gap:8px;flex-wrap:wrap;align-content:flex-start;overflow:auto}
+#act button{flex:1 1 auto;line-height:1.15;font-size:15px;min-height:46px}#act small{display:block;font-size:13px;font-weight:600}
+.tc{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;flex:1;max-width:80px}.tc .card{width:48px;height:68px;position:static}.tc.win .card{outline:3px solid var(--gold)}.tc:last-child .card.in{animation:drop .25s}@keyframes drop{0%{transform:translateY(60px);opacity:0}}
+.tc span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hand{flex:none;height:calc(118px + env(safe-area-inset-bottom));position:relative;margin:0 10px}
+.card{width:66px;height:94px;border-radius:10px;background:#fff8e6;color:#222;box-shadow:0 1px 4px #0007;padding:4px;display:grid;grid-template-rows:auto 1fr;justify-items:start;min-height:0;font:400 20px/1 Righteous,sans-serif;text-align:left}
+.card svg{width:62%;height:auto;max-height:100%;place-self:center}.card.s0{color:#b56a00}.card.s1{color:#0f69a5}.card.s2{color:#24772f}.card.s3{color:#a52a72}.card.sp{background:#143b44;color:#ffe9b8;font-size:13px}
+#hand .card{position:absolute;top:18px;transition:transform .15s,left .2s}#hand .card.up{transform:translateY(-14px);outline:3px solid var(--hot)}#hand .card.no{filter:brightness(.6)}
+.tc .card{font-size:16px;padding:3px}.tc .card.sp{font-size:13px}
+</style>
+<section class="view" id="game">
+<div id="top"><button id="gMenu" aria-label="Back to menu">‹</button><b id="round"></b><span class="sp"></span><span id="trump"></span><button id="gScore">Scores</button><button id="gHow" aria-label="How to play">?</button></div>
+<div id="seats"></div>
+<div id="board"></div>
+<div id="table"><div id="say" role="status"></div><div id="act"></div></div>
+<div id="hand"></div></section>
+<style>
+#sheet{position:absolute;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}#sheet.on{display:flex}
+#box{background:var(--panel);width:100%;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px max(18px,env(safe-area-inset-bottom));user-select:text;-webkit-user-select:text}
+#box h2{font-size:28px;margin-bottom:10px}#box h3{font-size:19px;margin:18px 0 4px;color:var(--gold)}#box p{margin:6px 0}#box ul{margin:6px 0;padding-left:20px}
+#box .row{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}#box .row button{flex:1}#box button[aria-pressed=true]{background:var(--gold);color:var(--panel)}
+#box input[type=text]{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);padding:0 12px;font-size:18px}
+#box label{display:block;font-size:14px;color:var(--dim);margin-top:12px}
+#box table{width:100%;border-collapse:collapse;font-size:15px}#box td,#box th{padding:6px 4px;border-top:1px solid var(--line);text-align:right}#box td:first-child,#box th:first-child{text-align:left}#box td svg,#box th svg,#box li svg{width:18px;height:18px;vertical-align:-3px}#box tr.tot td{font-weight:900;font-size:18px}
+#box .cards{display:flex;gap:4px;flex-wrap:wrap}#box .cards .card{width:36px;height:52px;font-size:14px;padding:2px;border-radius:7px}#box .cards .card.sp{font-size:0}
+#code{font:400 54px/1.1 Righteous,sans-serif;letter-spacing:.12em;text-align:center;color:var(--gold);margin:8px 0}
+#box .dim{color:var(--dim);font-size:14px}
+#toast{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--panel);border-radius:14px;padding:8px 14px;font-size:14px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4;width:max-content;max-width:90%;text-align:center}#toast.on{opacity:1}
+</style>
+<div id="sheet"><div id="box" role="dialog" aria-modal="true"></div></div><div id="toast"></div>
+</div>
+<script id="engine">
+/*ENGINE*/
+</script>
+<script>
+/*UI*/
+</script>
+</body></html>
